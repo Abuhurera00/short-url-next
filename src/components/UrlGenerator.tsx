@@ -16,13 +16,14 @@ export default function UrlGenerator() {
         if (!url) return toast.error('Please provide a URL.')
         setLoading(true)
         try {
-            const res = await fetch(`${process.env.NEXT_PUBLIC_BASE_URL}/url`, {
+            const res = await fetch('/url', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ url })
             })
             const data = await res.json()
-            if (data.success) setShortId(data.id)
+            if (!res.ok) toast.error(data.message || 'Unable to create short URL.')
+            else if (data.success) setShortId(data.id)
             else toast.error(data.message)
         } catch (err) {
             toast.error('Something went wrong.')

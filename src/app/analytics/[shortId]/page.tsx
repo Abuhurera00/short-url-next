@@ -1,13 +1,25 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import dbConnect from '@/lib/mongoose/dbConnect'
+import URL from '@/lib/models/url.model'
 
 interface AnalyticsPageProps {
-  params: { shortId: string }
+  params: Promise<{ shortId: string }>
 }
 
 export default async function AnalyticsPage({ params }: AnalyticsPageProps) {
-  const { shortId } = params
-  const res = await fetch(`${process.env.NEXT_PUBLIC_BASE_URL}/url/analytics/${shortId}`, { cache: 'no-store' })
-  const data = await res.json()
+  const { shortId } = await params
+
+  let data
+  try {
+    await dbConnect()
+    const entry = await URL.findOne({ shortId }).lean()
+    data = entry
+      ? { success: true, totalClicks: entry.visitHistory.length, analytics: entry.visitHistory }
+      : { success: false, message: 'Not a valid URL' }
+  } catch (error) {
+    console.error('Failed to load analytics:', error)
+    data = { success: false, message: 'Unable to load analytics. Please check the database connection.' }
+  }
 
   if (!data.success) {
     return (
